@@ -1,0 +1,1 @@
+ALTER TABLE model_fields DROP COLUMN IF EXISTS rules;

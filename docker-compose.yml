@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: cdp
+      POSTGRES_PASSWORD: cdp
+      POSTGRES_DB: cdp
+    ports:
+      # Host 5435 → container 5432 (avoids clash with a locally installed Postgres).
+      - "5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Creates hr_core + ops source DBs and the target_db target, seeds HRMS demo on first start.
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cdp -d cdp"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - "-path=/migrations"
+      - "-database=postgres://cdp:cdp@postgres:5432/cdp?sslmode=disable"
+      - "up"
+    restart: on-failure
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8080"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: cdp
+      DB_PASSWORD: cdp
+      DB_NAME: cdp
+      DB_SSLMODE: disable
+      CSV_BASE_DIR: /data/csv
+      # BigQuery OAuth — values come from .env (gitignored).
+      # Copy .env.example → .env and fill in your credentials.
+      BQ_CLIENT_ID: ${BQ_CLIENT_ID}
+      BQ_CLIENT_SECRET: ${BQ_CLIENT_SECRET}
+      BQ_REDIRECT_URI: ${BQ_REDIRECT_URI:-http://localhost:8081/api/v1/oauth/bigquery/callback}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    ports:
+      # Host 8081 → container 8080 (host 8080 is often taken; avoids clashes).
+      - "8081:8080"
+    volumes:
+      # read-write so the frontend CSV upload endpoint can save files here
+      - ./data/csv:/data/csv:rw
+
+  frontend:
+    image: nginx:1.27-alpine
+    depends_on:
+      - app
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+
+volumes:
+  pgdata:

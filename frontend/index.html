@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Modeling Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <div>
+        <h1>Data Modeling Studio</h1>
+        <p>Connect · Model · Preview · Ship</p>
+      </div>
+    </div>
+    <div class="api-config">
+      <div class="health-dot-wrap">
+        <span id="healthDot" class="dot dot-off" title="API status"></span>
+        <span class="health-label">API</span>
+      </div>
+      <input id="apiBase" type="text" spellcheck="false" placeholder="http://localhost:8081/api/v1" />
+      <button id="pingBtn" class="btn btn-ghost btn-sm">Check</button>
+    </div>
+  </header>
+
+  <nav class="stepper" id="stepper">
+    <button class="step active" data-step="1"><span class="num">1</span><span class="lbl">Connect sources</span></button>
+    <button class="step" data-step="2"><span class="num">2</span><span class="lbl">Build model</span></button>
+    <button class="step" data-step="3"><span class="num">3</span><span class="lbl">Catalog &amp; preview</span></button>
+    <button class="step" data-step="4"><span class="num">4</span><span class="lbl">Ship &amp; browse</span></button>
+  </nav>
+
+  <main>
+
+    <!-- ══════════════════════════════════════════════════
+         STEP 1 — Connect sources
+    ══════════════════════════════════════════════════ -->
+    <section class="panel active" data-panel="1">
+      <div class="section-head">
+        <h2>Connect your data sources</h2>
+        <p>Add Postgres databases and CSV files. The engine auto-discovers every schema, table, and column so you can start mapping immediately.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="seg">
+            <button class="seg-btn active" data-src="pg">PostgreSQL</button>
+            <button class="seg-btn" data-src="csv">CSV upload</button>
+            <button class="seg-btn" data-src="bq" id="bqTab">BigQuery</button>
+          </div>
+
+          <div class="src-form" data-form="pg">
+            <label>Connection name</label>
+            <input id="pgName" placeholder="e.g. hr-core" />
+            <label>Connection URL</label>
+            <input id="pgUrl" class="mono" placeholder="postgres://user:pass@host:5432/dbname?sslmode=disable" />
+            <p class="hint">Reads all schemas in that database. Add one connection per database.</p>
+            <button id="addPgBtn" class="btn btn-primary">Connect &amp; discover</button>
+          </div>
+
+          <div class="src-form" data-form="csv" hidden>
+            <label>Source name</label>
+            <input id="csvName" placeholder="e.g. people-files" />
+            <label>CSV file</label>
+            <div id="dropzone" class="dropzone">
+              <input id="csvFile" type="file" accept=".csv" hidden />
+              <span id="dropText">Click or drag a .csv file here</span>
+            </div>
+            <p class="hint">Each file becomes a table you can map. Upload several CSVs to the same source.</p>
+            <button id="addCsvBtn" class="btn btn-primary">Upload &amp; discover</button>
+          </div>
+
+          <div class="src-form" data-form="bq" hidden>
+            <div id="bqUnconfigured" class="bq-notice" hidden>
+              <p>BigQuery OAuth is not configured on this server.<br/>Set <code>BQ_CLIENT_ID</code> and <code>BQ_CLIENT_SECRET</code> environment variables to enable it.</p>
+            </div>
+            <label>Connection name</label>
+            <input id="bqName" placeholder="e.g. analytics-bq" />
+            <label>GCP Project ID</label>
+            <input id="bqProject" class="mono" placeholder="my-gcp-project-id" />
+            <p class="hint">You'll be redirected to Google to grant read access to BigQuery. Datasets and tables are discovered automatically after authorization.</p>
+            <button id="addBqBtn" class="btn btn-primary bq-connect-btn">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="vertical-align:-3px;margin-right:6px"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+              Connect via Google
+            </button>
+          </div>
+        </div>
+
+        <div class="card tips">
+          <h3>How it works</h3>
+          <ol class="how">
+            <li><b>Connect</b> Postgres databases, upload CSVs, or link BigQuery via Google OAuth as sources.</li>
+            <li><b>Model</b> the exact fields you want — name, type, rules, primary key.</li>
+            <li><b>Relate</b> tables with joins so a field can pull across tables <i>(optional)</i>.</li>
+            <li><b>Map</b> each field to one or more columns across different sources.</li>
+            <li><b>Preview</b> the merged result live, with rule validation shown inline.</li>
+            <li><b>Ship</b> it as a table or view into any target Postgres database, on a schedule.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Connected sources <span id="connCount" class="count">0</span></h3>
+          <button id="refreshConns" class="btn btn-ghost btn-sm">↻ Refresh</button>
+        </div>
+        <div id="connList" class="conn-list"><p class="empty">No sources yet — add one above.</p></div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════
+         STEP 2 — Build model
+    ══════════════════════════════════════════════════ -->
+    <section class="panel" data-panel="2">
+      <div class="section-head">
+        <h2>Build your model</h2>
+        <p>Drag a column from the sources panel into the canvas to create a field. Rename, type, set rules and a primary key inline. Drop another column on a field to add a second source mapping.</p>
+      </div>
+
+      <!-- model picker + coverage bar -->
+      <div class="build-bar">
+        <div class="build-model">
+          <select id="modelPicker"><option value="">— choose a model —</option></select>
+          <input id="modelName" placeholder="or type a new model name…" />
+          <input id="modelDesc" placeholder="description (optional)" />
+          <button id="createModelBtn" class="btn btn-sm btn-primary">+ New model</button>
+        </div>
+        <div class="coverage">
+          <div class="bar"><div id="covFill" class="fill"></div></div>
+          <span id="covText" class="count">0 / 0 mapped</span>
+        </div>
+      </div>
+
+      <!-- ── Relationships (collapsible) ── -->
+      <div class="card build-relations" id="relCard">
+        <div class="card-head rel-head" id="relToggle" role="button" tabindex="0" aria-expanded="false">
+          <h3><span class="chevron">▸</span> Relationships <span class="step-opt">joins · optional</span></h3>
+          <span class="count"><b id="relCount">0</b> active</span>
+        </div>
+        <div class="rel-body">
+          <p class="rel-help">
+            Only needed when a field's source column lives in a table that <b>doesn't carry your primary key</b>
+            (e.g. project names reached through a bridge table). We open this panel automatically when a column
+            needs a link — most simple models need no joins at all.
+          </p>
+          <div id="relPrompt" class="rel-prompt" hidden></div>
+
+          <div class="rel-builder">
+            <div class="rel-db"><label>Database</label><select id="relConn"></select></div>
+            <div class="rel-join">
+              <div class="rel-side">
+                <span class="rel-side-tag from">From</span>
+                <div class="rel-fields">
+                  <div><label>Table</label><select id="relFromAsset"></select></div>
+                  <div><label>Column</label><select id="relFromCol"></select></div>
+                </div>
+              </div>
+              <div class="rel-arrow" aria-hidden="true">→</div>
+              <div class="rel-side">
+                <span class="rel-side-tag to">To</span>
+                <div class="rel-fields">
+                  <div><label>Table</label><select id="relToAsset"></select></div>
+                  <div><label>Column</label><select id="relToCol"></select></div>
+                </div>
+              </div>
+            </div>
+            <button id="addRelBtn" class="btn btn-sm btn-primary rel-add">+ Add link</button>
+          </div>
+          <div id="relList" class="rel-list"></div>
+        </div>
+      </div>
+
+      <!-- ── Sources palette + canvas ── -->
+      <div class="build-grid">
+        <aside class="card build-sources">
+          <div class="card-head">
+            <h3>Sources</h3>
+            <span class="count" id="srcCount">0</span>
+          </div>
+          <input id="srcSearch" class="src-search" placeholder="filter columns…" />
+          <div id="srcPalette" class="src-palette">
+            <p class="empty">Connect a source in step 1.</p>
+          </div>
+        </aside>
+
+        <section class="card build-canvas" id="modelCanvas">
+          <div class="card-head">
+            <h3>Canvas <span id="buildModelName" class="pill"></span></h3>
+            <div class="canvas-head-right">
+              <input id="canvasSearch" class="canvas-search" placeholder="🔍 Search fields…" />
+              <span class="count"><b id="fieldCount">0</b> fields</span>
+            </div>
+          </div>
+          <div id="dropHint" class="drop-hint">
+            ⠿ Drag a column from the left panel to create a field
+          </div>
+          <div id="fieldsGrid" class="build-fields"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════
+         STEP 3 — Catalog & preview
+    ══════════════════════════════════════════════════ -->
+    <section class="panel" data-panel="3">
+      <div class="section-head">
+        <h2>Catalog &amp; live preview</h2>
+        <p>Inspect your model's full contract — fields, types, rules, exact source columns — then generate a live merged sample. Nothing is written to the target yet.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Catalog</h3>
+          <button id="refreshCatalog" class="btn btn-ghost btn-sm">↻ Refresh</button>
+        </div>
+        <div id="catalogWrap" class="table-scroll">
+          <table class="data-table" id="catalogTable">
+            <thead><tr>
+              <th>Field</th><th>Type</th><th>Key</th><th>Rules</th><th>Source column</th><th>From</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Generate preview</h3></div>
+        <div class="inline">
+          <div><label>Primary key</label><select id="prevIdentity"></select></div>
+          <div><label>Row limit</label><input id="prevLimit" type="number" value="100" /></div>
+          <button id="previewBtn" class="btn btn-primary">⚡ Generate preview</button>
+        </div>
+        <div id="previewSummary" class="summary"></div>
+        <div id="previewTabs" class="tabs" hidden>
+          <button class="tab active" data-tab="data">Data</button>
+          <button class="tab" data-tab="issues">Validation issues <span id="issuesBadge" class="badge-num">0</span></button>
+        </div>
+        <div id="dataPane" class="tab-pane">
+          <div class="table-scroll"><table class="data-table" id="previewTable"></table></div>
+        </div>
+        <div id="issuesPane" class="tab-pane" hidden>
+          <table class="data-table" id="violationsTable">
+            <thead><tr>
+              <th>Row</th><th>Identity</th><th>Field</th><th>Rule</th><th>Value</th><th>Message</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════
+         STEP 4 — Ship & browse
+    ══════════════════════════════════════════════════ -->
+    <section class="panel" data-panel="4">
+      <div class="section-head">
+        <h2>Ship &amp; browse</h2>
+        <p>Write the merged, validated result as a <b>table</b> or <b>view</b> into any target database. Set a schedule to keep it fresh automatically.</p>
+      </div>
+
+      <!-- Destination + options -->
+      <div class="card">
+        <h3>Destination</h3>
+        <label>Target database</label>
+        <select id="targetConn"></select>
+
+        <div id="newTargetForm" hidden>
+          <div class="inline">
+            <div><label>New connection name</label><input id="newTargetName" placeholder="target_db" /></div>
+            <div><label>Connection URL</label><input id="newTargetUrl" class="mono" placeholder="postgres://user:pass@host:5432/db?sslmode=disable" /></div>
+            <button id="createTargetBtn" class="btn btn-ghost">Add target</button>
+          </div>
+        </div>
+
+        <div class="inline">
+          <div><label>Schema</label><input id="targetSchema" value="public" /></div>
+          <div><label>Object name</label><input id="targetTable" placeholder="my_model" /></div>
+          <div><label>Primary key</label><select id="targetIdentity"></select></div>
+        </div>
+
+        <label>Output type</label>
+        <div class="radio-row">
+          <label class="radio">
+            <input type="radio" name="matAs" value="table" checked />
+            <div>
+              <b>Table</b>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">Physical copy — deduped &amp; merged, fastest reads</div>
+            </div>
+          </label>
+          <label class="radio">
+            <input type="radio" name="matAs" value="view" />
+            <div>
+              <b>View</b>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">Live SQL view over a <code>_data</code> backing table (same rows, virtual wrapper)</div>
+            </div>
+          </label>
+        </div>
+        <p class="hint">One name can't be both a table and a view — drop the old object or choose a new name to switch modes.</p>
+
+        <button id="materializeBtn" class="btn btn-primary">🚀 Materialize</button>
+        <div id="matResult" class="summary"></div>
+      </div>
+
+      <!-- Auto-refresh schedule -->
+      <div class="card" id="scheduleCard" hidden>
+        <div class="card-head">
+          <h3>Auto-refresh schedule</h3>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span id="schedBadge" class="count"></span>
+            <button id="schedRunNowBtn" class="btn btn-ghost btn-sm" title="Run materialize immediately and record stats">⚡ Run now</button>
+            <button id="schedRefreshBtn" class="btn btn-ghost btn-sm" title="Re-fetch live schedule status">↻ Status</button>
+          </div>
+        </div>
+        <p class="hint">Re-run materialize automatically on a fixed interval — keeps your output up to date without manual clicks.</p>
+        <div class="sched-row">
+          <div>
+            <label>Refresh interval</label>
+            <select id="schedInterval">
+              <option value="">Off — no auto-refresh</option>
+              <option value="1800">Every 30 minutes</option>
+              <option value="3600">Every hour</option>
+              <option value="86400">Every day</option>
+              <option value="604800">Every week</option>
+            </select>
+          </div>
+          <button id="schedSaveBtn" class="btn btn-sm btn-primary">Save schedule</button>
+        </div>
+        <div id="schedStatus" class="summary" hidden></div>
+      </div>
+
+      <!-- Browse output -->
+      <div class="card" id="browseCard" hidden>
+        <div class="card-head">
+          <h3>Materialized output <span id="browseTarget" class="pill"></span></h3>
+          <div class="pager">
+            <button id="prevPage" class="btn btn-ghost btn-sm">‹ Prev</button>
+            <span id="pageInfo" class="count">0–0</span>
+            <button id="nextPage" class="btn btn-ghost btn-sm">Next ›</button>
+          </div>
+        </div>
+        <div class="map-controls">
+          <div><label>Filter by column</label><select id="fltCol"><option value="">— any column —</option></select></div>
+          <div><label>Match</label><select id="fltOp"><option value="eq">equals</option><option value="like">contains</option></select></div>
+          <div><label>Value</label><input id="fltVal" placeholder="filter value…" /></div>
+          <button id="fltBtn" class="btn btn-sm btn-primary">Apply</button>
+        </div>
+        <div class="table-scroll"><table class="data-table" id="browseTable"></table></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- ── Field edit modal ──────────────────────────────────────────── -->
+  <div id="fieldModal" class="modal-overlay" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <span class="modal-head-icon">✎</span>
+          <h3>Edit field</h3>
+        </div>
+        <button class="btn-icon" id="modalClose" title="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Name -->
+        <label>Field name</label>
+        <input id="modalName" class="modal-name-input" spellcheck="false" placeholder="field_name" />
+
+        <!-- Type + PK -->
+        <div class="modal-row-2" style="margin-top:14px">
+          <div>
+            <label>Data type</label>
+            <select id="modalType">
+              <option value="string">string</option>
+              <option value="number">number</option>
+              <option value="boolean">boolean</option>
+              <option value="date">date</option>
+            </select>
+          </div>
+          <div>
+            <label>Primary key</label>
+            <button id="modalPK" class="pk-toggle-big" type="button">
+              <span class="pk-icon">🔑</span>
+              <span id="modalPKLabel">Set as primary key</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Validation rules -->
+        <div class="modal-section">
+          <div class="modal-section-title">Validation rules</div>
+          <div class="modal-checks">
+            <label class="check"><input type="checkbox" id="modalNN" /> Not null</label>
+            <label class="check"><input type="checkbox" id="modalUQ" /> Unique</label>
+          </div>
+          <label style="margin-top:14px">Regex pattern</label>
+          <input id="modalRx" class="mono" placeholder="e.g. ^\+?[0-9]{7,15}$" />
+          <div class="modal-row-2" style="margin-top:4px">
+            <div>
+              <label>Min value</label>
+              <input id="modalMin" type="number" placeholder="minimum" />
+            </div>
+            <div>
+              <label>Max value</label>
+              <input id="modalMax" type="number" placeholder="maximum" />
+            </div>
+          </div>
+          <label style="margin-top:4px">Allowed values <span class="modal-hint">(comma-separated)</span></label>
+          <input id="modalEnum" placeholder="e.g. active, inactive, pending" />
+        </div>
+
+        <!-- Source mappings -->
+        <div class="modal-section">
+          <div class="modal-section-title">Source mappings</div>
+          <div id="modalChips" class="modal-chips"></div>
+          <p class="hint" style="margin-top:10px">Drop a source column onto the field card to add a mapping.</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" id="modalCancel">Cancel</button>
+        <button class="btn btn-primary" id="modalSave">💾 Save field</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

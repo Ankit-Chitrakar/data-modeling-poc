@@ -1,0 +1,164 @@
+{
+  "info": {
+    "name": "Data Modeling Studio — Multi-Source → Target (table/view)",
+    "description": "Connect heterogeneous sources (Postgres URL + CSV upload), build a custom model with dynamic field rules, map fields across sources, preview the merged data with validation, materialize into any target database as a TABLE or VIEW, then browse the output.\n\nRun top to bottom — connection/model/field IDs are auto-captured into collection variables. Attribute IDs for mappings are captured from the 'List attributes' calls.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:8081/api/v1" },
+    { "key": "hr_conn", "value": "" },
+    { "key": "csv_conn", "value": "" },
+    { "key": "target_conn", "value": "" },
+    { "key": "model_id", "value": "" },
+    { "key": "field_id", "value": "" },
+    { "key": "asset_id", "value": "" },
+    { "key": "attribute_id", "value": "" },
+    { "key": "mapping_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "GET /health", "request": { "method": "GET", "url": { "raw": "{{base}}/../health", "host": ["{{base}}"], "path": ["..","health"] } } }
+      ]
+    },
+    {
+      "name": "Connections",
+      "item": [
+        {
+          "name": "POST /connections (postgres hr_core via URL)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d) pm.collectionVariables.set('hr_conn', d.id);",
+            "pm.test('created', () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+          ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"hr-core\",\n  \"connector_type\": \"postgres\",\n  \"config\": { \"url\": \"postgres://cdp:cdp@postgres:5432/hr_core?sslmode=disable\" }\n}" },
+            "url": { "raw": "{{base}}/connections", "host": ["{{base}}"], "path": ["connections"] } }
+        },
+        {
+          "name": "POST /connections (csv source)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d) pm.collectionVariables.set('csv_conn', d.id);"
+          ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"people-csv\",\n  \"connector_type\": \"csv\",\n  \"config\": { \"path\": \".\" }\n}" },
+            "url": { "raw": "{{base}}/connections", "host": ["{{base}}"], "path": ["connections"] } }
+        },
+        {
+          "name": "POST /connections (target: target_db)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d) pm.collectionVariables.set('target_conn', d.id);"
+          ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"target_db\",\n  \"connector_type\": \"postgres\",\n  \"config\": { \"url\": \"postgres://cdp:cdp@postgres:5432/target_db?sslmode=disable\" }\n}" },
+            "url": { "raw": "{{base}}/connections", "host": ["{{base}}"], "path": ["connections"] } }
+        },
+        { "name": "POST /connections/:id/test", "request": { "method": "POST", "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{base}}/connections/{{hr_conn}}/test", "host": ["{{base}}"], "path": ["connections","{{hr_conn}}","test"] } } },
+        {
+          "name": "POST /connections/:id/sync",
+          "request": { "method": "POST", "body": { "mode": "raw", "raw": "{}" }, "url": { "raw": "{{base}}/connections/{{hr_conn}}/sync", "host": ["{{base}}"], "path": ["connections","{{hr_conn}}","sync"] } },
+          "response": [ { "name": "200", "code": 200, "body": "{ \"data\": { \"tables_synced\": 3, \"attributes_synced\": 19, \"assets\": [ { \"name\": \"employees\", \"schema_name\": \"hr\", \"path\": \"hr.employees\" } ] } }" } ]
+        },
+        {
+          "name": "POST /connections/:id/upload (CSV multipart)",
+          "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [ { "key": "file", "type": "file", "src": "team.csv" } ] },
+            "url": { "raw": "{{base}}/connections/{{csv_conn}}/upload", "host": ["{{base}}"], "path": ["connections","{{csv_conn}}","upload"] } }
+        },
+        {
+          "name": "GET /connections/:id/assets",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d && d.length) pm.collectionVariables.set('asset_id', (d.find(a=>a.name=='employees')||d[0]).id);"
+          ] } } ],
+          "request": { "method": "GET", "url": { "raw": "{{base}}/connections/{{hr_conn}}/assets", "host": ["{{base}}"], "path": ["connections","{{hr_conn}}","assets"] } }
+        },
+        {
+          "name": "GET /connection-assets/:asset_id/attributes",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d && d.length) pm.collectionVariables.set('attribute_id', (d.find(a=>a.name=='employee_id')||d[0]).id);"
+          ] } } ],
+          "request": { "method": "GET", "url": { "raw": "{{base}}/connection-assets/{{asset_id}}/attributes", "host": ["{{base}}"], "path": ["connection-assets","{{asset_id}}","attributes"] } }
+        },
+        { "name": "GET /connections/:id/preview", "request": { "method": "GET", "url": { "raw": "{{base}}/connections/{{hr_conn}}/preview?schema=hr&table=employees", "host": ["{{base}}"], "path": ["connections","{{hr_conn}}","preview"], "query": [ { "key": "schema", "value": "hr" }, { "key": "table", "value": "employees" } ] } } }
+      ]
+    },
+    {
+      "name": "Model & Fields",
+      "item": [
+        {
+          "name": "POST /models (Employee360)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d) pm.collectionVariables.set('model_id', d.id);"
+          ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Employee360\",\n  \"description\": \"Unified employee record\"\n}" },
+            "url": { "raw": "{{base}}/models", "host": ["{{base}}"], "path": ["models"] } }
+        },
+        {
+          "name": "POST /models/:id/fields (primary key)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d) pm.collectionVariables.set('field_id', d.id);"
+          ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"employee_id\",\n  \"data_type\": \"string\",\n  \"is_identity_key\": true\n}" },
+            "url": { "raw": "{{base}}/models/{{model_id}}/fields", "host": ["{{base}}"], "path": ["models","{{model_id}}","fields"] } }
+        },
+        {
+          "name": "POST /models/:id/fields (work_email + not_null)",
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"work_email\",\n  \"data_type\": \"string\",\n  \"rules\": { \"not_null\": true }\n}" },
+            "url": { "raw": "{{base}}/models/{{model_id}}/fields", "host": ["{{base}}"], "path": ["models","{{model_id}}","fields"] } }
+        },
+        {
+          "name": "POST /models/:id/fields (base_salary + min/max)",
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"base_salary\",\n  \"data_type\": \"number\",\n  \"rules\": { \"min\": 0, \"max\": 500000 }\n}" },
+            "url": { "raw": "{{base}}/models/{{model_id}}/fields", "host": ["{{base}}"], "path": ["models","{{model_id}}","fields"] } }
+        },
+        { "name": "GET /models/:id/fields", "request": { "method": "GET", "url": { "raw": "{{base}}/models/{{model_id}}/fields", "host": ["{{base}}"], "path": ["models","{{model_id}}","fields"] } } },
+        { "name": "GET /models/:id/catalog (fields + rules + sources)", "request": { "method": "GET", "url": { "raw": "{{base}}/models/{{model_id}}/catalog", "host": ["{{base}}"], "path": ["models","{{model_id}}","catalog"] } } }
+      ]
+    },
+    {
+      "name": "Mappings",
+      "item": [
+        {
+          "name": "POST /field-attribute-mappings",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "var d = pm.response.json().data; if (d) pm.collectionVariables.set('mapping_id', d.id);"
+          ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"field_id\": \"{{field_id}}\",\n  \"attribute_id\": \"{{attribute_id}}\"\n}" },
+            "url": { "raw": "{{base}}/field-attribute-mappings", "host": ["{{base}}"], "path": ["field-attribute-mappings"] } }
+        },
+        { "name": "GET /model-fields/:id/mappings", "request": { "method": "GET", "url": { "raw": "{{base}}/model-fields/{{field_id}}/mappings", "host": ["{{base}}"], "path": ["model-fields","{{field_id}}","mappings"] } } },
+        { "name": "DELETE /field-attribute-mappings/:id", "request": { "method": "DELETE", "url": { "raw": "{{base}}/field-attribute-mappings/{{mapping_id}}", "host": ["{{base}}"], "path": ["field-attribute-mappings","{{mapping_id}}"] } } }
+      ]
+    },
+    {
+      "name": "Pipeline (Preview · Materialize · Browse)",
+      "item": [
+        {
+          "name": "POST /models/:id/preview",
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"identity_key\": \"employee_id\",\n  \"limit\": 100\n}" },
+            "url": { "raw": "{{base}}/models/{{model_id}}/preview", "host": ["{{base}}"], "path": ["models","{{model_id}}","preview"] } },
+          "response": [ { "name": "200", "code": 200, "body": "{ \"data\": {\n  \"identity_key\": \"employee_id\",\n  \"columns\": [\"employee_id\",\"work_email\",\"base_salary\"],\n  \"sources_merged\": 5,\n  \"row_count\": 200, \"valid_rows\": 192, \"violation_count\": 8,\n  \"violations\": [ { \"row_index\": 7, \"identity\": \"E0008\", \"field\": \"work_email\", \"rule\": \"not_null\", \"value\": null, \"message\": \"value is required but null/empty\" } ],\n  \"rows\": [ { \"employee_id\": \"E0001\", \"work_email\": \"hana.adams0@company.com\", \"base_salary\": 66000 } ]\n} }" } ]
+        },
+        {
+          "name": "POST /models/:id/materialize (as VIEW)",
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"target_connection_id\": \"{{target_conn}}\",\n  \"target_schema\": \"public\",\n  \"target_table\": \"employee_360\",\n  \"identity_key\": \"employee_id\",\n  \"materialized_as\": \"view\"\n}" },
+            "url": { "raw": "{{base}}/models/{{model_id}}/materialize", "host": ["{{base}}"], "path": ["models","{{model_id}}","materialize"] } },
+          "response": [ { "name": "200", "code": 200, "body": "{ \"data\": { \"target_schema\": \"public\", \"target_table\": \"employee_360\", \"materialized_as\": \"view\", \"tables_merged\": 5, \"tables_skipped\": 0, \"rows_upserted\": 977 } }" } ]
+        },
+        {
+          "name": "POST /models/:id/data (browse output)",
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"limit\": 25,\n  \"offset\": 0\n}" },
+            "url": { "raw": "{{base}}/models/{{model_id}}/data", "host": ["{{base}}"], "path": ["models","{{model_id}}","data"] } },
+          "response": [ { "name": "200", "code": 200, "body": "{ \"data\": { \"target_schema\": \"public\", \"target_table\": \"employee_360\", \"materialized_as\": \"view\", \"count\": 25, \"limit\": 25, \"offset\": 0, \"data\": [ { \"employee_id\": \"E0001\" } ] } }" } ]
+        }
+      ]
+    }
+  ]
+}

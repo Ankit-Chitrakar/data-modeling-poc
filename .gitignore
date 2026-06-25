@@ -1,0 +1,30 @@
+# ── Go ──────────────────────────────────────────────────────────
+/bin/
+/tmp/
+*.exe
+*.test
+*.out
+vendor/
+
+# ── Env / secrets ───────────────────────────────────────────────
+.env
+.env.local
+*.local
+
+# ── Python (scripts/) ───────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── Runtime CSV uploads (keep only the seed files) ──────────────
+/data/csv/*
+!/data/csv/employee_personal.csv
+!/data/csv/performance.csv
+
+# ── Editor / OS ─────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

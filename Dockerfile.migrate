@@ -1,0 +1,4 @@
+# Applies SQL migrations to the control-plane database.
+FROM migrate/migrate:v4.18.1
+COPY migrations /migrations
+ENTRYPOINT ["migrate"]
